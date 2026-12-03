@@ -215,18 +215,30 @@ const P={motes:[],petals:[],sparks:[]};
 for(let i=0;i<26;i++)P.motes.push({x:Math.random(),y:Math.random(),r:2+Math.random()*7,
   vy:0.00008+Math.random()*0.0002,vx:(Math.random()-.5)*0.00006,a:.05+Math.random()*.14,ph:Math.random()*7});
 function spawnPetals(cx,cy,n,strength){
-  for(let i=0;i<n;i++){const a=Math.random()*7,sp=(.4+Math.random()*1.1)*strength;
-    P.petals.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-.5,
-      rot:Math.random()*7,vr:(Math.random()-.5)*.06,size:7+Math.random()*11,
-      life:1,decay:.006+Math.random()*.008});}}
+  // 从花瓣区域（而非花心）发射，模拟花瓣被掀起后剥落
+  const R=Math.min(W,H)*0.72*G.scale*.5;
+  for(let i=0;i<n;i++){
+    const a=Math.random()*7,sp=(.4+Math.random()*1.1)*strength;
+    const r=R*(.25+Math.random()*.7);
+    P.petals.push({x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r,
+      vx:Math.cos(a)*sp*.45,vy:Math.sin(a)*sp*.35-sp*.55,
+      rot:Math.random()*7,vr:(Math.random()-.5)*.075,size:8+Math.random()*12,
+      ph:Math.random()*7,sw:.5+Math.random(),
+      life:1,decay:.0035+Math.random()*.004});}
+}
 function spawnSparks(cx,cy,n){
+  const R=Math.min(W,H)*0.72*G.scale*.4;
   for(let i=0;i<n;i++){const a=Math.random()*7,sp=.6+Math.random()*2.2;
-    P.sparks.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-.7,
-      r:1+Math.random()*2.2,life:1,decay:.012+Math.random()*.014});}}
+    const r=R*Math.random();
+    P.sparks.push({x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-.7,
+      r:1+Math.random()*2.2,life:1,decay:.012+Math.random()*.014});}
+}
 function updateParticles(dt){
   for(const m of P.motes){m.y-=m.vy*dt;m.x+=m.vx*dt;if(m.y<-.05){m.y=1.05;m.x=Math.random();}}
   for(let i=P.petals.length-1;i>=0;i--){const p=P.petals[i];
-    p.x+=p.vx*dt*.06;p.y+=p.vy*dt*.06;p.vy+=0.0009*dt;p.vx*=.995;p.rot+=p.vr*dt;
+    p.ph+=dt*.0025;  // 摇曳相位
+    p.x+=(p.vx+Math.sin(p.ph)*p.sw*.22)*dt*.06;
+    p.y+=p.vy*dt*.06;p.vy+=0.0009*dt;p.vx*=.994;p.rot+=p.vr*dt;
     p.life-=p.decay*dt*.06;if(p.life<=0)P.petals.splice(i,1);}
   for(let i=P.sparks.length-1;i>=0;i--){const s=P.sparks[i];
     s.x+=s.vx*dt*.06;s.y+=s.vy*dt*.06;s.vy+=0.0006*dt;s.life-=s.decay*dt*.06;
@@ -275,17 +287,33 @@ function drawFlower(cx,cy,t){
   ctx.restore();
 }
 function drawParticles(){
+  // 注意：petal/spark 的 x,y 均为像素坐标（生成时由 G.fx*W 传入），绘制时不可再乘 W/H
   for(const p of P.petals){
-    ctx.save();ctx.translate(p.x*W,p.y*H);ctx.rotate(p.rot);
-    ctx.globalAlpha=clamp(p.life,0,1)*.9;
-    ctx.fillStyle='rgba(248,186,210,.9)';
-    ctx.beginPath();ctx.ellipse(0,0,p.size,p.size*.5,0,0,7);ctx.fill();ctx.restore();
+    const s=p.size;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+    ctx.globalAlpha=clamp(p.life,0,1)*.92;
+    // 柔和的花瓣渐变（根深尖浅，模拟真实花瓣的光影）
+    const g=ctx.createLinearGradient(0,-s,0,s);
+    g.addColorStop(0,'rgba(255,224,236,.95)');
+    g.addColorStop(.5,'rgba(248,178,205,.95)');
+    g.addColorStop(1,'rgba(230,140,175,.92)');
+    ctx.fillStyle=g;
+    // 花瓣轮廓：尖端在下、圆润基部在上，带轻微波浪
+    ctx.beginPath();
+    ctx.moveTo(0,-s*.9);
+    ctx.bezierCurveTo(s*.85,-s*.75,s*.72,s*.45,0,s);
+    ctx.bezierCurveTo(-s*.72,s*.45,-s*.85,-s*.75,0,-s*.9);
+    ctx.fill();
+    // 中脉高光
+    ctx.strokeStyle='rgba(255,240,247,.35)';ctx.lineWidth=Math.max(.6,s*.06);
+    ctx.beginPath();ctx.moveTo(0,-s*.55);ctx.quadraticCurveTo(s*.06,0,0,s*.7);ctx.stroke();
+    ctx.restore();
   }
   for(const s of P.sparks){
     ctx.globalAlpha=clamp(s.life,0,1);
-    const g=ctx.createRadialGradient(s.x*W,s.y*H,0,s.x*W,s.y*H,s.r*3);
+    const g=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,s.r*3);
     g.addColorStop(0,'rgba(255,238,180,.95)');g.addColorStop(1,'rgba(255,238,180,0)');
-    ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r*3,0,7);ctx.fill();
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x,s.y,s.r*3,0,7);ctx.fill();
   }
   ctx.globalAlpha=1;
 }
