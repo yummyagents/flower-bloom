@@ -139,7 +139,7 @@
     <li data-g="fist"><span class="glyph">✊</span>握紧拳头 · 花瓣收拢</li>
     <li data-g="move"><span class="glyph">👉</span>手掌平移 · 花朵跟随</li>
     <li data-g="pinch"><span class="glyph">🤏</span>双指捏合 · 缩放花朵</li>
-    <li data-g="wave"><span class="glyph">🙌</span>向上挥手 · 花瓣飘落</li>
+    <li data-g="wave"><span class="glyph">🙌</span>张开手掌向上挥 · 花瓣飘落</li>
   </ul>
 </div>
 <div class="glass hud mode" id="mode">输入模式：<b id="modeName">检测中…</b></div>
@@ -159,7 +159,7 @@
     <div class="emblem"></div>
     <h2>为自己绽放</h2>
     <div class="sub">BLOOM FOR YOURSELF</div>
-    <p class="desc">用手势唤醒一朵花，手掌张开多少，花瓣就展开多少。<br>这朵花为你的手而开——而你自己，人生本就为自己而绽放，<br>不必等谁的许可，也不必开给谁看。</p>
+    <p class="desc">用手势唤醒一朵花，手掌张开多少，花瓣就展开多少。<br>张开的手掌向上挥动，会有花瓣飘落的小惊喜。<br>这朵花为你的手而开——而你自己，人生本就为自己而绽放，<br>不必等谁的许可，也不必开给谁看。</p>
     <button class="btn" id="btnStart">开启摄像头</button>
     <button class="btn ghost" id="btnMouse">先体验一下</button>
     <div class="err" id="err"></div>
@@ -206,7 +206,7 @@ const G={
   scale:1,targetScale:1,
   fx:0.5,fy:0.46,tx:0.5,ty:0.46,
   sway:0,gesture:'none',
-  blooms:0,combo:0,best:0,lastBloomAt:0,waveCooldown:0,
+  blooms:0,combo:0,best:0,lastBloomAt:0,waveCooldown:0,waveRise:0,
   hand:null,pinchBase:null
 };
 
@@ -296,12 +296,13 @@ function handMetrics(lm){
   [[8,6,5],[12,10,9],[16,14,13],[20,18,17]].forEach(([tip,pip,mcp])=>{
     const dTip=dist(lm[tip],w),dPip=dist(lm[pip],w),dMcp=dist(lm[mcp],w);
     ext.push(dTip/Math.max(dMcp,1e-4)>1.22||dTip>dPip*1.06);
-    // 连续张开度：指尖相对指节离掌心越远，这根手指伸得越开
-    opens.push(clamp((dTip/Math.max(dPip,1e-4)-1.04)/.55,0,1));
+    // 连续张开度：用指尖到掌根 / 近节指节到掌根的比值。
+    // 完全伸直约 2.0~2.6、握拳约 1.0~1.2，故 (ratio-1.05)/1.05 可覆盖全量程
+    opens.push(clamp((dTip/Math.max(dMcp,1e-4)-1.05)/.65,0,1));
   });
   const tr=dist(lm[4],lm[17])/Math.max(dist(lm[3],lm[17]),1e-4);
   const thumbExt=tr>1.04;
-  const openness=clamp((opens.reduce((a,b)=>a+b,0)+clamp((tr-.98)/.44,0,1))/5,0,1);
+  const openness=clamp((opens.reduce((a,b)=>a+b,0)+clamp((tr-.98)/.38,0,1))/5,0,1);
   const n=ext.filter(Boolean).length,pinch=dist(lm[4],lm[8])/unit;
   const cx=(lm[0].x+lm[5].x+lm[9].x+lm[13].x+lm[17].x)/5;
   const cy=(lm[0].y+lm[5].y+lm[9].y+lm[13].y+lm[17].y)/5;
@@ -312,7 +313,13 @@ function classify(m,prev){
   if(m.pinch<.62)g='pinch';
   else if(m.n>=4&&m.thumbExt)g='open';
   else if(m.n<=1&&!m.thumbExt)g='fist';
-  if(prev&&prev.cy!=null&&(prev.cy-m.cy)>0.022&&m.n>=3)g='wave';
+  // 挥手：累积上移量判定，比单帧速度可靠得多。
+  // 画面向下为 y 增大，所以掌心连续上移表现为 cy 持续减小。
+  if(prev&&prev.cy!=null){
+    const rise=prev.cy-m.cy;
+    G.waveRise = rise>0.004 ? G.waveRise+rise : Math.max(0,G.waveRise-rise*2);
+  }
+  if(G.waveRise>0.055&&m.openness>0.45){g='wave';G.waveRise=0;}
   return g;
 }
 const GESTURES={
