@@ -139,7 +139,7 @@
     <li data-g="fist"><span class="glyph">✊</span>握紧拳头 · 花瓣收拢</li>
     <li data-g="move"><span class="glyph">👉</span>手掌平移 · 花朵跟随</li>
     <li data-g="pinch"><span class="glyph">🤏</span>双指捏合 · 缩放花朵</li>
-    <li data-g="wave"><span class="glyph">🙌</span>张开手掌向上挥 · 花瓣飘落</li>
+    <li data-g="wave"><span class="glyph">🙌</span>张开手掌 · 快速向上挥 · 花瓣飘落</li>
   </ul>
 </div>
 <div class="glass hud mode" id="mode">输入模式：<b id="modeName">检测中…</b></div>
@@ -206,7 +206,7 @@ const G={
   scale:1,targetScale:1,
   fx:0.5,fy:0.46,tx:0.5,ty:0.46,
   sway:0,gesture:'none',
-  blooms:0,combo:0,best:0,lastBloomAt:0,waveCooldown:0,waveRise:0,
+  blooms:0,combo:0,best:0,lastBloomAt:0,waveCooldown:0,waveRise:0,cyWin:[],
   hand:null,pinchBase:null
 };
 
@@ -313,13 +313,20 @@ function classify(m,prev){
   if(m.pinch<.62)g='pinch';
   else if(m.n>=4&&m.thumbExt)g='open';
   else if(m.n<=1&&!m.thumbExt)g='fist';
-  // 挥手：累积上移量判定，比单帧速度可靠得多。
-  // 画面向下为 y 增大，所以掌心连续上移表现为 cy 持续减小。
+  // 挥手落花：掌心向上挥动（画面 y 变小）。双判定，灵敏且抗抖动：
+  // ① 带衰减的累积上升量；② 最近 10 帧的净上升。下降会正确扣减，
+  // 静止抖动 / 水平平移 / 握拳上挥都不会误触发。
   if(prev&&prev.cy!=null){
     const rise=prev.cy-m.cy;
-    G.waveRise = rise>0.004 ? G.waveRise+rise : Math.max(0,G.waveRise-rise*2);
+    if(rise>0.0012) G.waveRise+=rise*1.2;
+    else G.waveRise=Math.max(0,G.waveRise*0.85+Math.min(0,rise)*1.2);
+    G.cyWin.push(m.cy);
+    if(G.cyWin.length>10) G.cyWin.shift();
   }
-  if(G.waveRise>0.055&&m.openness>0.45){g='wave';G.waveRise=0;}
+  const netRise=G.cyWin.length>=6 ? (G.cyWin[0]-G.cyWin[G.cyWin.length-1]) : 0;
+  if((G.waveRise>0.025||netRise>0.07)&&m.openness>0.2){
+    g='wave';G.waveRise=0;G.cyWin.length=0;
+  }
   return g;
 }
 const GESTURES={
@@ -491,7 +498,7 @@ async function initHands(){
         G.gesture='none';$('gName').textContent='未检测到手';$('gDesc').textContent='把手伸进摄像头画面';
         document.querySelectorAll('#legend li').forEach(li=>li.classList.remove('active'));
       }
-      G.hand=null;prevMetric=null;
+      G.hand=null;prevMetric=null;G.waveRise=0;G.cyWin.length=0;
     }
     drawHand(G.hand);
   });
