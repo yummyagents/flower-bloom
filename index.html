@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>芙蓉绽放 · 手势交互小游戏</title>
+<title>为自己绽放 · 手势交互小游戏</title>
 <style>
   :root{
     --ink:#5b4652;--ink-soft:#8a7480;
@@ -125,7 +125,7 @@
 <body>
 <div id="stage"><canvas id="scene"></canvas></div>
 <div class="hud topbar">
-  <div class="glass brand"><h1>芙蓉<span>绽放</span></h1><p>GESTURE · BLOOM</p></div>
+  <div class="glass brand"><h1>为自己<span>绽放</span></h1><p>BLOOM FOR YOURSELF</p></div>
   <div class="glass score">
     <div><b id="sBloom">0</b><small>绽放</small></div>
     <div><b id="sCombo">0</b><small>连击</small></div>
@@ -133,7 +133,7 @@
   </div>
 </div>
 <div class="glass hud legend" id="legend">
-  <h2>手势图鉴</h2>
+  <h2>让花绽放的五种方式</h2>
   <ul>
     <li data-g="open"><span class="glyph">✋</span>张开手掌 · 花瓣舒展</li>
     <li data-g="fist"><span class="glyph">✊</span>握紧拳头 · 花瓣收拢</li>
@@ -149,17 +149,17 @@
   <canvas id="handCv"></canvas>
 </div>
 <div class="glass hud status" id="status">
-  <div class="gname" id="gName">等待手势</div>
-  <div class="gdesc" id="gDesc">请先开启摄像头，或用鼠标体验</div>
+  <div class="gname" id="gName">等待你，为自己绽放</div>
+  <div class="gdesc" id="gDesc">张开手掌，让花随你盛开</div>
   <div class="dots"><i></i><i></i><i></i><i></i><i></i></div>
 </div>
 <div class="toast glass" id="toast"></div>
 <div class="overlay" id="overlay">
   <div class="card">
     <div class="emblem"></div>
-    <h2>芙蓉绽放</h2>
-    <div class="sub">用你的手，唤醒一朵花</div>
-    <p class="desc">通过摄像头识别手势，让一朵晨雾芙蓉在你的掌心中绽放。<br>手掌张开多少，花瓣就展开多少；握拳收苞、挥手落英——像照料一株真花那样与它相处。</p>
+    <h2>为自己绽放</h2>
+    <div class="sub">BLOOM FOR YOURSELF</div>
+    <p class="desc">用手势唤醒一朵花，手掌张开多少，花瓣就展开多少。<br>这朵花为你的手而开——而你自己，人生本就为自己而绽放，<br>不必等谁的许可，也不必开给谁看。</p>
     <button class="btn" id="btnStart">开启摄像头</button>
     <button class="btn ghost" id="btnMouse">先体验一下</button>
     <div class="err" id="err"></div>
@@ -316,12 +316,12 @@ function classify(m,prev){
   return g;
 }
 const GESTURES={
-  open:{name:'张开手掌',desc:'张开越多 · 花开越盛'},
-  fist:{name:'握紧拳头',desc:'花朵收拢成苞'},
-  move:{name:'手掌平移',desc:'花朵跟随 · 张开度控制花开'},
+  open:{name:'张开手掌 · 为你盛开',desc:'张开越多 · 花开越盛'},
+  fist:{name:'握紧拳头',desc:'花朵收拢成苞 · 慢慢张开，它会再为你开放'},
+  move:{name:'手掌平移',desc:'花朵跟随 · 张开度决定它开得多盛'},
   pinch:{name:'双指捏合',desc:'靠近缩小 · 分开放大'},
   wave:{name:'向上挥手',desc:'花瓣飘落 · 惊喜绽放'},
-  none:{name:'等待手势',desc:'把手伸进画面试试'}
+  none:{name:'等待你',desc:'把手伸进画面，让它为你绽放'}
 };
 function onGesture(g,m){
   G.gesture=g;
@@ -348,7 +348,7 @@ function onGesture(g,m){
   if(g==='wave'&&G.waveCooldown<=0){
     G.waveCooldown=800;
     spawnPetals(G.fx*W,G.fy*H,46,1.3);spawnSparks(G.fx*W,G.fy*H,20);
-    G.targetBloom=1;G._lastOpen=1;showToast('花瓣飘落 · 惊喜绽放');
+    G.targetBloom=1;G._lastOpen=1;showToast('花瓣飘落 · 为你惊喜绽放');
   }
   if(g==='pinch'){
     if(!G.pinchBase)G.pinchBase={d:m.pinch,s:G.targetScale};
@@ -375,12 +375,12 @@ function frame(now){
   if(G.mode==='mouse'){
     if(G.mouseHold){
       G.targetBloom=Math.min(1,G.targetBloom+dt*.0011);
-      $('gName').textContent='花瓣舒展中';
-      $('gDesc').textContent='花朵展开 '+Math.round(G.targetBloom*100)+'% · 松开后缓缓收拢';
+      $('gName').textContent='正在为你绽放';
+      $('gDesc').textContent='盛开 '+Math.round(G.targetBloom*100)+'% · 松开后缓缓收拢';
     }else if(G.mouseFade){
       G.targetBloom=Math.max(0,G.targetBloom-dt*.00075);
-      $('gName').textContent='花瓣收拢中';
-      $('gDesc').textContent='花朵展开 '+Math.round(G.targetBloom*100)+'%'+(IS_TOUCH?' · 按住屏幕继续展开':' · 按住左键继续展开');
+      $('gName').textContent='花瓣轻轻收拢';
+      $('gDesc').textContent='盛开 '+Math.round(G.targetBloom*100)+'%'+(IS_TOUCH?' · 按住屏幕，它会再为你展开':' · 按住左键，它会再为你展开');
       if(G.targetBloom<=0)G.mouseFade=false;
     }
   }
@@ -508,7 +508,7 @@ async function start(mode){
     await initHands();
     G.mode='hand';$('modeName').textContent='摄像头手势';
     $('err').textContent='';overlay.classList.add('hide');
-    showToast('摄像头已开启，慢慢张开手指试试');
+    showToast('摄像头已开启 · 张开手掌，让它为你绽放');
   }catch(e){
     let msg=e&&e.message||String(e);
     if(e&&e.name==='NotAllowedError')msg='摄像头权限被拒绝，请在浏览器地址栏允许后刷新';
